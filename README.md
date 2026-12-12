@@ -2,7 +2,7 @@
 
 Put up to **16 links** inside **1 colorful, phone-friendly QR code** — and scan it back into individual scannable QR codes.
 
-## Try It Live (No Download Needed)
+## Try Live
 Open the live web app directly in your browser (desktop or phone):
 **https://leo24pm.github.io/16-color-qr-code/**
 
