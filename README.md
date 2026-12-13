@@ -23,7 +23,7 @@
 
 ## How Multi-Color QR Encoding Works
 
-Standard black-and-white QR codes store **1 bit per module** (black or white). By multiplexing independent QR layers across a **perceptually distinct 16-color palette** (4 bits per module) with high error correction (`30%` Level H), a single QR image carries up to **16 separate links** — and the built-in scanner automatically calibrates colors under real camera lighting to reconstruct each individual standard QR code.
+Standard black-and-white QR codes store **1 bit per module** (black or white). By multiplexing independent QR layers across a **print-safe, CMYK-optimized, Gray-coded 16-color palette** (4 bits per module, `<= 220%` total ink coverage) with high error correction (`30%` Level H) and an embedded **auto-calibration swatch bar** below the QR code, a single QR image carries up to **16 separate links** — and the built-in **CIELAB ΔE** scanner measures the actual printed ink swatches to cleanly recover every layer even on weak or faded printers.
 
 ---
 
@@ -32,7 +32,7 @@ Standard black-and-white QR codes store **1 bit per module** (black or white). B
 - **Multi-Link QR Generator (1–16 Links):** Enter **1 to 16 URLs** (default 8) with phone-camera-friendly defaults (`30%` error correction, `16 px` module size).
 - **Per-Color Dot-Location Maps:** Displays the exact dot-location map for every active color alongside the combined 16-color QR code.
 - **Browser & Phone Camera Scanner:** Upload a photo/screenshot, paste from clipboard (`Ctrl+V`), or scan live with your phone camera.
-- **Automatic Palette Recovery:** Detects and adapts to lighting shifts, screen glare, and camera color balance to cleanly separate all 1–16 embedded QR layers.
+- **Print-Safe CMYK Palette & Auto-Calibration Bar:** Uses a Gray-coded 16-color CMYK-safe palette (`<= 220%` ink) paired with an automatic 16-swatch calibration bar and perceptual **CIELAB ΔE** matching so weak/faded printers, warm paper, and lighting shifts still decode cleanly.
 - **Fullscreen Zoom-to-Scan:** Each extracted QR code includes a clickable color dot-map swap thumbnail and fullscreen **Zoom to Scan** view so any standard phone camera can scan individual links effortlessly.
 
 ---
@@ -72,6 +72,7 @@ Then open **http://127.0.0.1:8765** in your browser (press `Ctrl+C` twice to exi
 
 ## Related Projects
 
+- **[1-Bit WebP Multi-QR](https://github.com/leo24pm/1bit-webp-multi-qr)** — Compress any photo to ultra-compact 1-bit WebP, split into 16 tiles, and encode into offline scannable QR codes ([Live Demo](https://leo24pm.github.io/1bit-webp-multi-qr/)).
 - **[Particle Galaxy to 2.5D](https://github.com/leo24pm/particle-galaxy-to-2.5D)** — Turn any photo into a **1.2-million-star interactive 2.5D/3D galaxy** with client-side Depth Anything V2 AI ([Live Demo](https://leo24pm.github.io/particle-galaxy-to-2.5D/)).
 
 ## License

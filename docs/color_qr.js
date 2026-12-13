@@ -7,38 +7,79 @@
 (function (global) {
   'use strict';
 
+  // Print-safe CMYK-optimized 16-color palette (Gray-coded bit order: 0000=White .. 1111=Black)
+  // Every closest color pair has 1-bit Hamming distance & <= 220% total CMYK ink coverage.
   const PALETTE_16 = [
-    [215, 0, 0],      //  1: Red         #D70000
-    [0, 172, 199],    //  2: Cyan        #00ACC7
-    [255, 165, 48],   //  3: Orange      #FFA530
-    [0, 0, 221],      //  4: Blue        #0000DD
-    [152, 255, 0],    //  5: Lime        #98FF00
-    [108, 0, 79],     //  6: Dark Purple #6C004F
-    [0, 253, 207],    //  7: Mint        #00FDCF
-    [88, 59, 0],      //  8: Dark Brown  #583B00
-    [188, 183, 255],  //  9: Lavender    #BCB7FF
-    [2, 136, 0],      // 10: Green       #028800
-    [255, 127, 209],  // 11: Pink        #FF7FD1
-    [0, 87, 89],      // 12: Dark Teal   #005759
-    [161, 117, 106],  // 13: Dusty Rose  #A1756A
-    [140, 60, 255],   // 14: Purple      #8C3CFF
-    [149, 181, 120],  // 15: Sage        #95B578
-    [192, 4, 185],    // 16: Magenta     #C004B9
+    [255, 255, 255],  //  1 (0000): Paper White     #FFFFFF
+    [193, 134, 198],  //  2 (0001): Orchid          #C186C6
+    [38, 191, 240],   //  3 (0010): Process Cyan    #26BFF0
+    [37, 107, 189],   //  4 (0011): Medium Blue     #256BBD
+    [38, 186, 132],   //  5 (0100): Emerald Teal    #26BA84
+    [235, 31, 148],   //  6 (0101): Process Magenta #EB1F94
+    [37, 180, 24],    //  7 (0110): Print Green     #25B418
+    [35, 23, 139],    //  8 (0111): Deep Blue       #23178B
+    [242, 139, 111],  //  9 (1000): Coral Salmon    #F28B6F
+    [119, 18, 52],    // 10 (1001): Burgundy        #771234
+    [245, 187, 23],   // 11 (1010): Warm Yellow     #F5BB17
+    [230, 29, 15],    // 12 (1011): Print Red       #E61D0F
+    [129, 150, 90],   // 13 (1100): Muted Sage      #81965A
+    [83, 64, 8],      // 14 (1101): Dark Espresso   #534008
+    [128, 146, 16],   // 15 (1110): Olive Gold      #809210
+    [0, 0, 0],        // 16 (1111): Pure Black      #000000
   ];
 
   const PALETTE_16_NAMES = [
-    '1. Red', '2. Cyan', '3. Orange', '4. Blue',
-    '5. Lime', '6. Dark Purple', '7. Mint', '8. Dark Brown',
-    '9. Lavender', '10. Green', '11. Pink', '12. Dark Teal',
-    '13. Dusty Rose', '14. Purple', '15. Sage', '16. Magenta',
+    '1. Paper White', '2. Orchid', '3. Process Cyan', '4. Medium Blue',
+    '5. Emerald Teal', '6. Process Magenta', '7. Print Green', '8. Deep Blue',
+    '9. Coral Salmon', '10. Burgundy', '11. Warm Yellow', '12. Print Red',
+    '13. Muted Sage', '14. Dark Espresso', '15. Olive Gold', '16. Pure Black',
   ];
 
   const PALETTE_2 = [[255, 255, 255], [0, 0, 0]];
   const PALETTE_2_NAMES = ['White', 'Black'];
-  const PALETTE_4 = PALETTE_16.slice(0, 4);
-  const PALETTE_4_NAMES = PALETTE_16_NAMES.slice(0, 4);
-  const PALETTE_8 = PALETTE_16.slice(0, 8);
-  const PALETTE_8_NAMES = PALETTE_16_NAMES.slice(0, 8);
+
+  // Pure single-ink CMYK channels for 4-color mode (00=White .. 11=Black)
+  const PALETTE_4 = [
+    [255, 255, 255],  // 1 (00): Paper White
+    [38, 191, 240],   // 2 (01): Process Cyan
+    [235, 31, 148],   // 3 (10): Process Magenta
+    [0, 0, 0],        // 4 (11): Pure Black
+  ];
+  const PALETTE_4_NAMES = ['1. Paper White', '2. Process Cyan', '3. Process Magenta', '4. Pure Black'];
+
+  // 8 corners of the CMYK ink cube (000=White .. 111=Black)
+  const PALETTE_8 = [
+    [255, 255, 255],  // 1 (000): Paper White
+    [38, 191, 240],   // 2 (001): Process Cyan
+    [235, 31, 148],   // 3 (010): Process Magenta
+    [35, 23, 139],    // 4 (011): Deep Blue
+    [245, 187, 23],   // 5 (100): Warm Yellow
+    [37, 180, 24],    // 6 (101): Print Green
+    [230, 29, 15],    // 7 (110): Print Red
+    [0, 0, 0],        // 8 (111): Pure Black
+  ];
+  const PALETTE_8_NAMES = [
+    '1. Paper White', '2. Process Cyan', '3. Process Magenta', '4. Deep Blue',
+    '5. Warm Yellow', '6. Print Green', '7. Print Red', '8. Pure Black',
+  ];
+
+  // Calibration bar geometry in QR-module units (below the bottom edge of the QR square)
+  const CAL_GAP_MOD = 1.5;
+  const CAL_H_MOD = 2.0;
+  const CAL_BOTTOM_BORDER = 5.0;
+
+  function rgbToLab(r, g, b) {
+    let sr = r / 255, sg = g / 255, sb = b / 255;
+    sr = sr > 0.04045 ? Math.pow((sr + 0.055) / 1.055, 2.4) : sr / 12.92;
+    sg = sg > 0.04045 ? Math.pow((sg + 0.055) / 1.055, 2.4) : sg / 12.92;
+    sb = sb > 0.04045 ? Math.pow((sb + 0.055) / 1.055, 2.4) : sb / 12.92;
+    let x = (sr * 0.4124564 + sg * 0.3575761 + sb * 0.1804375) / 0.95047;
+    let y = (sr * 0.2126729 + sg * 0.7151522 + sb * 0.0721750);
+    let z = (sr * 0.0193339 + sg * 0.1191920 + sb * 0.9503041) / 1.08883;
+    const f = t => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+    x = f(x); y = f(y); z = f(z);
+    return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+  }
 
   const PALETTES = { 2: PALETTE_2, 4: PALETTE_4, 8: PALETTE_8, 16: PALETTE_16 };
   const PALETTE_NAMES = { 2: PALETTE_2_NAMES, 4: PALETTE_4_NAMES, 8: PALETTE_8_NAMES, 16: PALETTE_16_NAMES };
@@ -286,11 +327,42 @@
 
     const { mask: structMask, bits: structBits } = structuralMaskAndBits(n);
 
-    const combined = renderGridToDataUrl(n, boxSize, 4, (r, c) => {
-      const i = r * n + c;
-      if (structMask[i]) return structBits[i] ? [0, 0, 0] : [255, 255, 255];
-      return palette[indices[i]];
-    }, [255, 255, 255]);
+    const combined = (function () {
+      const border = 4;
+      const includeCal = colorMode > 2;
+      const bottomBorder = includeCal ? CAL_BOTTOM_BORDER : border;
+      const totalW = (n + 2 * border) * boxSize;
+      const totalH = Math.round((n + border + bottomBorder) * boxSize);
+      const canvas = document.createElement('canvas');
+      canvas.width = totalW;
+      canvas.height = totalH;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, totalW, totalH);
+      for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+          const i = r * n + c;
+          const rgb = structMask[i] ? (structBits[i] ? [0, 0, 0] : [255, 255, 255]) : palette[indices[i]];
+          ctx.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+          ctx.fillRect((border + c) * boxSize, (border + r) * boxSize, boxSize, boxSize);
+        }
+      }
+      if (includeCal) {
+        const barX = border * boxSize;
+        const barW = n * boxSize;
+        const barY = Math.round((border + n + CAL_GAP_MOD) * boxSize);
+        const barH = Math.round(CAL_H_MOD * boxSize);
+        const m = palette.length;
+        for (let k = 0; k < m; k++) {
+          const sx0 = barX + Math.round((k * barW) / m);
+          const sx1 = barX + Math.round(((k + 1) * barW) / m);
+          const rgb = palette[k];
+          ctx.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+          ctx.fillRect(sx0, barY, Math.max(1, sx1 - sx0), barH);
+        }
+      }
+      return canvas.toDataURL('image/png');
+    })();
 
     const colorSlices = [];
     for (let idx = 0; idx < palette.length; idx++) {
@@ -336,12 +408,20 @@
 
   function cropAlignedQr(imageData) {
     const { data, width: w, height: h } = imageData;
+    // Estimate paper/background brightness from the 4 corners so dim/warm paper still crops cleanly
+    const cPts = [[2, 2], [w - 3, 2], [2, h - 3], [w - 3, h - 3]];
+    const bgMins = cPts.map(([cx, cy]) => {
+      const p = (Math.max(0, Math.min(h - 1, cy)) * w + Math.max(0, Math.min(w - 1, cx))) * 4;
+      return Math.min(data[p], data[p + 1], data[p + 2]);
+    });
+    const bgThresh = Math.max(120, medianOf(bgMins) - 28);
+
     let minX = w, minY = h, maxX = -1, maxY = -1;
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
         const p = (y * w + x) * 4;
         const minCh = Math.min(data[p], data[p + 1], data[p + 2]);
-        if (minCh < 225) {
+        if (minCh < bgThresh) {
           if (x < minX) minX = x;
           if (x > maxX) maxX = x;
           if (y < minY) minY = y;
@@ -352,9 +432,49 @@
     if (maxX < minX || maxY < minY) return null;
     const bw = maxX - minX + 1, bh = maxY - minY + 1;
     if (bw < 21 || bh < 21) return null;
+    // Check QR + bottom calibration bar FIRST (catches V1..V40 where bh/bw is 1.02..1.38)
+    const hRatio = bh / bw;
+    if (hRatio >= 1.015 && hRatio <= 1.38 && minY + bw <= h) {
+      return { x: minX, y: minY, w: bw, h: bw, hasCalBar: true };
+    }
     const aspect = bw / bh;
-    if (aspect < 0.88 || aspect > 1.12) return null;
-    return { x: minX, y: minY, w: bw, h: bh };
+    if (aspect >= 0.88 && aspect <= 1.12) {
+      return { x: minX, y: minY, w: bw, h: bh, hasCalBar: false };
+    }
+    return null;
+  }
+
+  function sampleCalibrationBar(fullCtx, fullW, fullH, qrRect, n, numColors) {
+    if (!qrRect || numColors <= 2) return null;
+    const mod = qrRect.w / n;
+    const barY0 = Math.round(qrRect.y + qrRect.h + CAL_GAP_MOD * mod);
+    const barY1 = Math.round(qrRect.y + qrRect.h + (CAL_GAP_MOD + CAL_H_MOD) * mod);
+    if (barY0 < 0 || barY1 > fullH || barY1 - barY0 < 2) return null;
+    const barH = barY1 - barY0;
+    const sy0 = Math.max(0, Math.round(barY0 + 0.25 * barH));
+    const sy1 = Math.min(fullH, Math.max(sy0 + 1, Math.round(barY0 + 0.75 * barH)));
+    const strip = fullCtx.getImageData(qrRect.x, sy0, qrRect.w, sy1 - sy0);
+    const sData = strip.data;
+    const sw = strip.width, sh = strip.height;
+    const measured = [];
+    for (let k = 0; k < numColors; k++) {
+      const x0 = (k * sw) / numColors;
+      const x1 = ((k + 1) * sw) / numColors;
+      const cx0 = Math.max(0, Math.round(x0 + 0.25 * (x1 - x0)));
+      const cx1 = Math.min(sw, Math.max(cx0 + 1, Math.round(x0 + 0.75 * (x1 - x0))));
+      const rs = [], gs = [], bs = [];
+      for (let yy = 0; yy < sh; yy++) {
+        for (let xx = cx0; xx < cx1; xx++) {
+          const p = (yy * sw + xx) * 4;
+          rs.push(sData[p]); gs.push(sData[p + 1]); bs.push(sData[p + 2]);
+        }
+      }
+      measured.push([medianOf(rs), medianOf(gs), medianOf(bs)]);
+    }
+    // Sanity check: swatch 0 (Paper White) must be noticeably brighter than swatch last (Pure Black)
+    const luma = rgb => 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2];
+    if (luma(measured[0]) - luma(measured[numColors - 1]) < 35) return null;
+    return measured;
   }
 
   function extractSubImage(srcCtx, rect) {
@@ -424,7 +544,7 @@
     return arr[Math.floor(arr.length / 2)];
   }
 
-  function sampleAndClassify(imgData, n, palette, normalizeWb) {
+  function sampleAndClassify(imgData, n, palette, normalizeWb, measuredPalette) {
     const { data, width: w, height: h } = imgData;
     const sampled = new Float32Array(n * n * 3);
 
@@ -450,7 +570,9 @@
       }
     }
 
-    if (normalizeWb) {
+    // Only white-balance if we are matching against the ideal digital palette (not measured printed swatches)
+    const activePalette = measuredPalette || palette;
+    if (normalizeWb && !measuredPalette) {
       const wr = [], wg = [], wb = [];
       const corners = [[0, 0], [0, n - 7], [n - 7, 0]];
       for (const [fy, fx] of corners) {
@@ -485,20 +607,25 @@
     }
     const finderScore = fMatch / Math.max(1, fTotal);
 
+    // Precompute CIELAB for active palette (perceptual Delta-E matching)
+    const palLab = activePalette.map(rgb => rgbToLab(rgb[0], rgb[1], rgb[2]));
+
     const indices = new Uint8Array(n * n);
     let errSum = 0, errCnt = 0;
-    const maxIdx = palette.length - 1;
+    const maxIdx = activePalette.length - 1;
 
     for (let i = 0; i < n * n; i++) {
       if (finderScore >= 0.80 && structMask[i]) {
         indices[i] = structBits[i] ? maxIdx : 0;
         continue;
       }
-      const r = sampled[i * 3], g = sampled[i * 3 + 1], b = sampled[i * 3 + 2];
+      const lab = rgbToLab(sampled[i * 3], sampled[i * 3 + 1], sampled[i * 3 + 2]);
       let bestK = 0, bestD2 = 1e18;
-      for (let k = 0; k < palette.length; k++) {
-        const dr = r - palette[k][0], dg = g - palette[k][1], db = b - palette[k][2];
-        const d2 = dr * dr + dg * dg + db * db;
+      for (let k = 0; k < palLab.length; k++) {
+        const dL = lab[0] - palLab[k][0];
+        const da = lab[1] - palLab[k][1];
+        const db = lab[2] - palLab[k][2];
+        const d2 = dL * dL + da * da + db * db;
         if (d2 < bestD2) { bestD2 = d2; bestK = k; }
       }
       indices[i] = bestK;
@@ -600,10 +727,13 @@
     const aligned = cropAlignedQr(fullData);
     if (aligned) {
       const sub = extractSubImage(ctx, aligned);
-      attempts.push({ name: 'direct-aligned', img: sub, wb: false });
-      attempts.push({ name: 'direct-aligned-wb', img: sub, wb: true });
+      if (aligned.hasCalBar) {
+        attempts.push({ name: 'calibrated-bar', img: sub, wb: false, qrRect: aligned, useCal: true });
+      }
+      attempts.push({ name: 'direct-aligned', img: sub, wb: false, qrRect: aligned, useCal: false });
+      attempts.push({ name: 'direct-aligned-wb', img: sub, wb: true, qrRect: aligned, useCal: false });
     }
-    attempts.push({ name: 'full-image', img: fullData, wb: true });
+    attempts.push({ name: 'full-image', img: fullData, wb: true, qrRect: null, useCal: false });
 
     const modes = [2, 4, 8, 16];
     let bestScore = -1e9;
@@ -624,7 +754,9 @@
         for (const mode of modes) {
           const palette = PALETTES[mode];
           const layerMeta = LAYER_META[mode];
-          const { indices, meanErr, finderScore, structMask } = sampleAndClassify(att.img, n, palette, att.wb);
+          const measuredPal = att.useCal ? sampleCalibrationBar(ctx, w, h, att.qrRect, n, mode) : null;
+          if (att.useCal && !measuredPal) continue;
+          const { indices, meanErr, finderScore, structMask } = sampleAndClassify(att.img, n, palette, att.wb, measuredPal);
           if (finderScore < 0.70 && bestResult) continue;
 
           const decodedLayers = [];
@@ -646,7 +778,7 @@
             });
           }
 
-          const score = (decodedCount / layerMeta.length) * 100 + finderScore * 20 - meanErr * 0.25;
+          const score = (decodedCount / layerMeta.length) * 100 + finderScore * 20 - meanErr * 0.4;
           if (score > bestScore) {
             bestScore = score;
             bestResult = {
@@ -660,7 +792,7 @@
             };
           }
 
-          if (decodedCount === layerMeta.length && finderScore >= 0.95 && meanErr < 25) {
+          if (decodedCount === layerMeta.length && finderScore >= 0.95 && meanErr < 12) {
             return bestResult;
           }
         }

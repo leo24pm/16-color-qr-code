@@ -28,46 +28,47 @@ import qrcode
 from PIL import Image
 
 
-# Master 16-color palette in exact user-specified order (#1 through #16)
+# Print-safe CMYK-optimized 16-color palette (Gray-coded bit order: 0000=White .. 1111=Black)
+# Every closest color pair has 1-bit Hamming distance & <= 220% total CMYK ink coverage.
 PALETTE_16: np.ndarray = np.array(
     [
-        [215, 0, 0],      #  1 (0000): Red         #D70000
-        [0, 172, 199],    #  2 (0001): Cyan        #00ACC7
-        [255, 165, 48],   #  3 (0010): Orange      #FFA530
-        [0, 0, 221],      #  4 (0011): Blue        #0000DD
-        [152, 255, 0],    #  5 (0100): Lime        #98FF00
-        [108, 0, 79],     #  6 (0101): Dark Purple #6C004F
-        [0, 253, 207],    #  7 (0110): Mint        #00FDCF
-        [88, 59, 0],      #  8 (0111): Dark Brown  #583B00
-        [188, 183, 255],  #  9 (1000): Lavender    #BCB7FF
-        [2, 136, 0],      # 10 (1001): Green       #028800
-        [255, 127, 209],  # 11 (1010): Pink        #FF7FD1
-        [0, 87, 89],      # 12 (1011): Dark Teal   #005759
-        [161, 117, 106],  # 13 (1100): Dusty Rose  #A1756A
-        [140, 60, 255],   # 14 (1101): Purple      #8C3CFF
-        [149, 181, 120],  # 15 (1110): Sage        #95B578
-        [192, 4, 185],    # 16 (1111): Magenta     #C004B9
+        [255, 255, 255],  #  1 (0000): Paper White     #FFFFFF
+        [193, 134, 198],  #  2 (0001): Orchid          #C186C6
+        [38, 191, 240],   #  3 (0010): Process Cyan    #26BFF0
+        [37, 107, 189],   #  4 (0011): Medium Blue     #256BBD
+        [38, 186, 132],   #  5 (0100): Emerald Teal    #26BA84
+        [235, 31, 148],   #  6 (0101): Process Magenta #EB1F94
+        [37, 180, 24],    #  7 (0110): Print Green     #25B418
+        [35, 23, 139],    #  8 (0111): Deep Blue       #23178B
+        [242, 139, 111],  #  9 (1000): Coral Salmon    #F28B6F
+        [119, 18, 52],    # 10 (1001): Burgundy        #771234
+        [245, 187, 23],   # 11 (1010): Warm Yellow     #F5BB17
+        [230, 29, 15],    # 12 (1011): Print Red       #E61D0F
+        [129, 150, 90],   # 13 (1100): Muted Sage      #81965A
+        [83, 64, 8],      # 14 (1101): Dark Espresso   #534008
+        [128, 146, 16],   # 15 (1110): Olive Gold      #809210
+        [0, 0, 0],        # 16 (1111): Pure Black      #000000
     ],
     dtype=np.uint8,
 )
 
 PALETTE_16_NAMES: List[str] = [
-    "1. Red",
-    "2. Cyan",
-    "3. Orange",
-    "4. Blue",
-    "5. Lime",
-    "6. Dark Purple",
-    "7. Mint",
-    "8. Dark Brown",
-    "9. Lavender",
-    "10. Green",
-    "11. Pink",
-    "12. Dark Teal",
-    "13. Dusty Rose",
-    "14. Purple",
-    "15. Sage",
-    "16. Magenta",
+    "1. Paper White",
+    "2. Orchid",
+    "3. Process Cyan",
+    "4. Medium Blue",
+    "5. Emerald Teal",
+    "6. Process Magenta",
+    "7. Print Green",
+    "8. Deep Blue",
+    "9. Coral Salmon",
+    "10. Burgundy",
+    "11. Warm Yellow",
+    "12. Print Red",
+    "13. Muted Sage",
+    "14. Dark Espresso",
+    "15. Olive Gold",
+    "16. Pure Black",
 ]
 
 # 2-color palette (1 URL -> standard B&W QR)
@@ -80,13 +81,58 @@ PALETTE_2: np.ndarray = np.array(
 )
 PALETTE_2_NAMES: List[str] = ["White", "Black"]
 
-# 4-color palette (2 URLs -> exact colors #1..#4)
-PALETTE_4: np.ndarray = PALETTE_16[:4].copy()
-PALETTE_4_NAMES: List[str] = PALETTE_16_NAMES[:4]
+# 4-color palette (pure single-ink CMYK channels: 00=White .. 11=Black)
+PALETTE_4: np.ndarray = np.array(
+    [
+        [255, 255, 255],  # 1 (00): Paper White
+        [38, 191, 240],   # 2 (01): Process Cyan
+        [235, 31, 148],   # 3 (10): Process Magenta
+        [0, 0, 0],        # 4 (11): Pure Black
+    ],
+    dtype=np.uint8,
+)
+PALETTE_4_NAMES: List[str] = ["1. Paper White", "2. Process Cyan", "3. Process Magenta", "4. Pure Black"]
 
-# 8-color palette (3..8 URLs -> exact colors #1..#8)
-PALETTE_8: np.ndarray = PALETTE_16[:8].copy()
-PALETTE_8_NAMES: List[str] = PALETTE_16_NAMES[:8]
+# 8-color palette (8 corners of the CMYK ink cube: 000=White .. 111=Black)
+PALETTE_8: np.ndarray = np.array(
+    [
+        [255, 255, 255],  # 1 (000): Paper White
+        [38, 191, 240],   # 2 (001): Process Cyan
+        [235, 31, 148],   # 3 (010): Process Magenta
+        [35, 23, 139],    # 4 (011): Deep Blue
+        [245, 187, 23],   # 5 (100): Warm Yellow
+        [37, 180, 24],    # 6 (101): Print Green
+        [230, 29, 15],    # 7 (110): Print Red
+        [0, 0, 0],        # 8 (111): Pure Black
+    ],
+    dtype=np.uint8,
+)
+PALETTE_8_NAMES: List[str] = [
+    "1. Paper White",
+    "2. Process Cyan",
+    "3. Process Magenta",
+    "4. Deep Blue",
+    "5. Warm Yellow",
+    "6. Print Green",
+    "7. Print Red",
+    "8. Pure Black",
+]
+
+# Calibration bar geometry in QR-module units (below the bottom edge of the QR square)
+CAL_GAP_MOD: float = 1.5
+CAL_H_MOD: float = 2.0
+CAL_BOTTOM_BORDER: float = 5.0
+
+
+def _rgb_array_to_lab(rgb: np.ndarray) -> np.ndarray:
+    """Convert an array of RGB values (..., 3) in [0, 255] to float32 CIELAB (L* in 0..100, a*, b* in -128..127)."""
+    orig_shape = rgb.shape
+    u8 = np.clip(np.round(rgb), 0, 255).astype(np.uint8).reshape(-1, 1, 3)
+    lab = cv2.cvtColor(u8[:, :, ::-1], cv2.COLOR_BGR2LAB).reshape(orig_shape).astype(np.float32)
+    lab[..., 0] *= 100.0 / 255.0
+    lab[..., 1] -= 128.0
+    lab[..., 2] -= 128.0
+    return lab
 
 LAYER_META_2 = [
     {"key": "black", "name": "Black Layer", "bit": 0, "color": (20, 20, 20), "hex": "#94a3b8"},
@@ -513,15 +559,30 @@ def encode_color_qr(
     color_grid[struct_mask & struct_bits] = (0, 0, 0)
     color_grid[struct_mask & (~struct_bits)] = (255, 255, 255)
 
-    total = n + 2 * border
-    canvas = np.full((total, total, 3), 255, dtype=np.uint8)
-    canvas[border : border + n, border : border + n] = color_grid
+    include_cal = color_mode > 2
+    bottom_border = CAL_BOTTOM_BORDER if include_cal else float(border)
+    total_w = (n + 2 * border) * box_size
+    total_h = int(round((n + border + bottom_border) * box_size))
+    out_arr = np.full((total_h, total_w, 3), 255, dtype=np.uint8)
 
-    combined_img = Image.fromarray(canvas, mode="RGB")
-    if box_size > 1:
-        combined_img = combined_img.resize(
-            (total * box_size, total * box_size), resample=Image.Resampling.NEAREST
-        )
+    qr_px = n * box_size
+    qr_resized = np.array(
+        Image.fromarray(color_grid, mode="RGB").resize((qr_px, qr_px), resample=Image.Resampling.NEAREST),
+        dtype=np.uint8,
+    )
+    b_px = border * box_size
+    out_arr[b_px : b_px + qr_px, b_px : b_px + qr_px] = qr_resized
+
+    if include_cal:
+        bar_y0 = int(round((border + n + CAL_GAP_MOD) * box_size))
+        bar_y1 = int(round((border + n + CAL_GAP_MOD + CAL_H_MOD) * box_size))
+        m = len(palette)
+        for k in range(m):
+            sx0 = b_px + int(round((k * qr_px) / m))
+            sx1 = b_px + int(round(((k + 1) * qr_px) / m))
+            out_arr[bar_y0:bar_y1, sx0:max(sx0 + 1, sx1)] = palette[k]
+
+    combined_img = Image.fromarray(out_arr, mode="RGB")
 
     # Step 4: Render individual physical layer previews
     layer_bw: Dict[str, Image.Image] = {}
@@ -677,10 +738,19 @@ def _verify_finder_patterns(mat: np.ndarray) -> float:
     return float(matches) / (3 * 49)
 
 
-def _crop_aligned_qr(rgb: np.ndarray) -> Optional[np.ndarray]:
-    """Fast path for digital / axis-aligned color QR images."""
+def _crop_aligned_qr(rgb: np.ndarray) -> Optional[Tuple[np.ndarray, Tuple[int, int, int, int], bool]]:
+    """Fast path for digital / axis-aligned color QR images (with or without bottom calibration bar)."""
+    h_img, w_img = rgb.shape[:2]
+    corners = np.array([
+        rgb[min(2, h_img - 1), min(2, w_img - 1)],
+        rgb[min(2, h_img - 1), max(0, w_img - 3)],
+        rgb[max(0, h_img - 3), min(2, w_img - 1)],
+        rgb[max(0, h_img - 3), max(0, w_img - 3)],
+    ])
+    bg_thresh = max(120, int(np.median(corners.min(axis=1))) - 28)
+
     min_ch = rgb.min(axis=2)
-    non_white = min_ch < 225
+    non_white = min_ch < bg_thresh
     ys, xs = np.where(non_white)
     if len(ys) == 0:
         return None
@@ -691,15 +761,62 @@ def _crop_aligned_qr(rgb: np.ndarray) -> Optional[np.ndarray]:
     if bh < 21 or bw < 21:
         return None
 
+    # Check QR + bottom calibration bar FIRST (catches V1..V40 where bh/bw is 1.02..1.38)
+    h_ratio = bh / float(bw)
+    if 1.015 <= h_ratio <= 1.38 and (y0 + bw) <= h_img:
+        return rgb[y0 : y0 + bw, x0 : x0 + bw], (x0, y0, bw, bw), True
+
     aspect = bw / float(bh)
-    if not (0.88 <= aspect <= 1.12):
+    if 0.88 <= aspect <= 1.12:
+        return rgb[y0:y1, x0:x1], (x0, y0, bw, bh), False
+
+    return None
+
+
+def _sample_calibration_bar(
+    src_rgb: np.ndarray,
+    qr_rect: Optional[Tuple[int, int, int, int]],
+    grid_size: int,
+    num_colors: int,
+) -> Optional[np.ndarray]:
+    """Sample the printed color calibration bar directly below the QR square."""
+    if qr_rect is None or num_colors <= 2:
+        return None
+    h_img, w_img = src_rgb.shape[:2]
+    qx, qy, qw, qh = qr_rect
+    mod = qw / float(grid_size)
+    bar_y0 = int(round(qy + qh + CAL_GAP_MOD * mod))
+    bar_y1 = int(round(qy + qh + (CAL_GAP_MOD + CAL_H_MOD) * mod))
+    if bar_y0 < 0 or bar_y1 > h_img or (bar_y1 - bar_y0) < 2:
         return None
 
-    return rgb[y0:y1, x0:x1]
+    bar_h = bar_y1 - bar_y0
+    sy0 = max(0, int(round(bar_y0 + 0.25 * bar_h)))
+    sy1 = min(h_img, max(sy0 + 1, int(round(bar_y0 + 0.75 * bar_h))))
+    measured = np.zeros((num_colors, 3), dtype=np.float32)
+
+    for k in range(num_colors):
+        x0 = qx + (k * qw) / float(num_colors)
+        x1 = qx + ((k + 1) * qw) / float(num_colors)
+        cx0 = max(0, int(round(x0 + 0.25 * (x1 - x0))))
+        cx1 = min(w_img, max(cx0 + 1, int(round(x0 + 0.75 * (x1 - x0)))))
+        patch = src_rgb[sy0:sy1, cx0:cx1]
+        if patch.size == 0:
+            return None
+        measured[k] = np.median(patch.reshape(-1, 3), axis=0)
+
+    # Sanity check: swatch 0 (Paper White) must be noticeably brighter than swatch last (Pure Black)
+    luma_0 = 0.299 * measured[0, 0] + 0.587 * measured[0, 1] + 0.114 * measured[0, 2]
+    luma_last = 0.299 * measured[-1, 0] + 0.587 * measured[-1, 1] + 0.114 * measured[-1, 2]
+    if (luma_0 - luma_last) < 35.0:
+        return None
+
+    return measured
 
 
-def _rectify_with_opencv(rgb: np.ndarray) -> Optional[np.ndarray]:
-    """Fallback path for photos / webcam captures / rotated images across any color palette."""
+def _rectify_with_opencv(rgb: np.ndarray) -> Optional[Tuple[np.ndarray, np.ndarray, Tuple[int, int, int, int]]]:
+    """Fallback path for photos / webcam captures / rotated images across any color palette.
+    Returns (qr_square_rgb, extended_warped_rgb, qr_rect) so the bottom calibration bar is preserved."""
     bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
     detector = cv2.QRCodeDetector()
     gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
@@ -734,7 +851,9 @@ def _rectify_with_opencv(rgb: np.ndarray) -> Optional[np.ndarray]:
                 dtype=np.float32,
             )
             M = cv2.getPerspectiveTransform(pts, dst)
-            return cv2.warpPerspective(rgb, M, (side, side), flags=cv2.INTER_LINEAR)
+            ext_h = int(round(side * 1.28))
+            warped_ext = cv2.warpPerspective(rgb, M, (side, ext_h), flags=cv2.INTER_LINEAR)
+            return warped_ext[:side, :side], warped_ext, (0, 0, side, side)
 
     return None
 
@@ -744,10 +863,12 @@ def _sample_and_classify(
     grid_size: int,
     palette: np.ndarray,
     normalize_wb: bool = False,
+    measured_palette: Optional[np.ndarray] = None,
 ) -> Tuple[np.ndarray, float]:
     """
-    Sample module centers and classify each module to nearest color in `palette`.
-    Returns (indices_grid, mean_rgb_error).
+    Sample module centers and classify each module to nearest color in CIELAB space.
+    Uses `measured_palette` from the printed calibration bar when provided.
+    Returns (indices_grid, mean_lab_delta_e).
     """
     h, w = qr_rgb.shape[:2]
     ys = np.linspace(0, h, grid_size + 1)
@@ -765,7 +886,8 @@ def _sample_and_classify(
             patch = qr_rgb[cy0:cy1, cx0:cx1]
             sampled[r, c] = np.median(patch.reshape(-1, 3), axis=0)
 
-    if normalize_wb:
+    active_palette = measured_palette if measured_palette is not None else palette
+    if normalize_wb and measured_palette is None:
         # Inner rings of the 3 finder patterns are guaranteed Pure White (255, 255, 255)
         white_samples = []
         for fy, fx in ((0, 0), (0, grid_size - 7), (grid_size - 7, 0)):
@@ -779,8 +901,9 @@ def _sample_and_classify(
         scale = 255.0 / measured_ref
         sampled = np.clip(sampled * scale[None, None, :], 0.0, 255.0)
 
-    pal = palette.astype(np.float32)
-    diff = sampled[:, :, None, :] - pal[None, None, :, :]
+    sampled_lab = _rgb_array_to_lab(sampled)
+    pal_lab = _rgb_array_to_lab(active_palette)
+    diff = sampled_lab[:, :, None, :] - pal_lab[None, None, :, :]
     dist2 = np.sum(diff * diff, axis=-1)
     indices = np.argmin(dist2, axis=-1).astype(np.uint8)
     min_dist = np.sqrt(np.min(dist2, axis=-1))
@@ -794,7 +917,7 @@ def _sample_and_classify(
     sampled_gray = 0.299 * sampled[:, :, 0] + 0.587 * sampled[:, :, 1] + 0.114 * sampled[:, :, 2]
     is_dark_corner = sampled_gray < 128.0
     if np.mean(is_dark_corner[finder_mask] == finder_bits[finder_mask]) >= 0.80:
-        max_idx = len(palette) - 1
+        max_idx = len(active_palette) - 1
         indices[struct_mask & struct_bits] = max_idx
         indices[struct_mask & (~struct_bits)] = 0
         data_err = float(np.mean(min_dist[~struct_mask]))
@@ -842,19 +965,24 @@ def decode_color_qr(image: Image.Image, color_mode: Optional[int] = None) -> Dec
     """
     rgb = np.array(image.convert("RGB"))
 
-    attempts: List[Tuple[str, np.ndarray, bool]] = []
+    attempts: List[Tuple[str, np.ndarray, bool, Optional[np.ndarray], Optional[Tuple[int, int, int, int]], bool]] = []
     aligned = _crop_aligned_qr(rgb)
     if aligned is not None:
-        attempts.append(("direct-aligned", aligned, False))
-        attempts.append(("direct-aligned-wb", aligned, True))
+        qr_sq, qr_rect, has_cal = aligned
+        if has_cal:
+            attempts.append(("calibrated-bar", qr_sq, False, rgb, qr_rect, True))
+        attempts.append(("direct-aligned", qr_sq, False, rgb, qr_rect, False))
+        attempts.append(("direct-aligned-wb", qr_sq, True, rgb, qr_rect, False))
 
     warped = _rectify_with_opencv(rgb)
     if warped is not None:
-        attempts.append(("opencv-perspective", warped, True))
-        attempts.append(("opencv-perspective-raw", warped, False))
+        w_sq, w_ext, w_rect = warped
+        attempts.append(("opencv-calibrated", w_sq, False, w_ext, w_rect, True))
+        attempts.append(("opencv-perspective", w_sq, True, w_ext, w_rect, False))
+        attempts.append(("opencv-perspective-raw", w_sq, False, w_ext, w_rect, False))
 
     if not attempts:
-        attempts.append(("full-image", rgb, True))
+        attempts.append(("full-image", rgb, True, None, None, False))
 
     modes_to_try = [color_mode] if color_mode in (2, 4, 8, 16) else [2, 4, 8, 16]
     pal_map = {2: PALETTE_2, 4: PALETTE_4, 8: PALETTE_8, 16: PALETTE_16}
@@ -863,7 +991,7 @@ def decode_color_qr(image: Image.Image, color_mode: Optional[int] = None) -> Dec
     best_score = -1e9
     best_result: Optional[DecodeResult] = None
 
-    for method_name, qr_crop, use_wb in attempts:
+    for method_name, qr_crop, use_wb, cal_src, cal_rect, use_cal in attempts:
         est_n = _estimate_grid_size_from_finder(qr_crop)
         candidate_ns: List[int] = []
         if est_n is not None:
@@ -880,7 +1008,17 @@ def decode_color_qr(image: Image.Image, color_mode: Optional[int] = None) -> Dec
                 layer_meta = meta_map[mode]
                 num_layers = len(layer_meta)
 
-                indices, mean_err = _sample_and_classify(qr_crop, n, palette, normalize_wb=use_wb)
+                measured_pal = None
+                if use_cal:
+                    if cal_src is None or cal_rect is None:
+                        continue
+                    measured_pal = _sample_calibration_bar(cal_src, cal_rect, n, mode)
+                    if measured_pal is None:
+                        continue
+
+                indices, mean_err = _sample_and_classify(
+                    qr_crop, n, palette, normalize_wb=use_wb, measured_palette=measured_pal
+                )
 
                 # Average finder pattern match across ALL layers
                 finder_scores = [
@@ -912,9 +1050,9 @@ def decode_color_qr(image: Image.Image, color_mode: Optional[int] = None) -> Dec
                         )
                     )
 
-                # Score prioritizes decoding 100% of layers, then low RGB error, then finder match
+                # Score prioritizes decoding 100% of layers, then low CIELAB error, then finder match
                 decode_ratio = decoded_count / float(num_layers)
-                total_score = (decode_ratio * 100.0) + (avg_finder * 20.0) - (mean_err * 0.25)
+                total_score = (decode_ratio * 100.0) + (avg_finder * 20.0) - (mean_err * 0.4)
 
                 if total_score > best_score:
                     best_score = total_score
@@ -934,8 +1072,8 @@ def decode_color_qr(image: Image.Image, color_mode: Optional[int] = None) -> Dec
                         rectified_image=Image.fromarray(qr_crop, mode="RGB"),
                     )
 
-                # Perfect decode of all layers with crisp color fit -> return immediately!
-                if decoded_count == num_layers and avg_finder >= 0.95 and mean_err < 25.0:
+                # Perfect decode of all layers with crisp CIELAB color fit -> return immediately!
+                if decoded_count == num_layers and avg_finder >= 0.95 and mean_err < 12.0:
                     return best_result
 
     if best_result is None:
