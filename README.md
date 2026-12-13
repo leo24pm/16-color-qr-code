@@ -8,6 +8,7 @@
 [![16 Links in 1 QR](https://img.shields.io/badge/Capacity-Up_to_16_Links-8a63ff?style=for-the-badge)](#features)
 [![Phone Friendly](https://img.shields.io/badge/Mobile-Camera_Ready-2ecc71?style=for-the-badge)](#features)
 [![Zero Backend](https://img.shields.io/badge/Privacy-100%25_Client--Side-00c8ff?style=for-the-badge)](#running-locally-optional-python-desktop-server)
+[![License: MIT](https://img.shields.io/badge/License-MIT-2ecc71?style=for-the-badge)](LICENSE)
 
 **[🚀 Launch Live Demo → https://leo24pm.github.io/16-color-qr-code/](https://leo24pm.github.io/16-color-qr-code/)**
 
@@ -47,4 +48,4 @@ Then open **http://127.0.0.1:8765** in your browser (press `Ctrl+C` twice to clo
 
 ## More Interactive Web Experiments
 
-- **[Particle to Image](https://github.com/leo24pm/particle-to-image)** — Turn any photo into a **1.2-million-star interactive 3D galaxy** with client-side AI depth ([Live Demo](https://leo24pm.github.io/particle-to-image/)).
+- **[Particle Galaxy to 2.5D](https://github.com/leo24pm/particle-galaxy-to-2.5D)** — Turn any photo into a **1.2-million-star interactive 2.5D/3D galaxy** with client-side AI depth ([Live Demo](https://leo24pm.github.io/particle-galaxy-to-2.5D/)).
